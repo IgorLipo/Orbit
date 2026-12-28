@@ -12,10 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Arm runners are short on capacity, so the Intel image is built as well.
-        runner: [macos-26-intel, macos-26]
+        # Arm runners are short on capacity.
+        runner: [macos-26-intel]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - run: python3 Tools/setup.py
@@ -47,10 +47,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Arm runners are short on capacity, so the Intel image is built as well.
-        runner: [macos-26-intel, macos-26]
+        # Arm runners are short on capacity.
+        runner: [macos-26-intel]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - run: python3 Tools/setup.py
