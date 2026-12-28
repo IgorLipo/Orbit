@@ -15,6 +15,37 @@ struct SSHWorkspacesView: View {
     private var running: [Workspace] { board.records.filter(board.isRunning) }
     private var ended: [Workspace] { board.records.filter { !board.isRunning($0) } }
 
+    // Split out of body so Xcode 26 can type-check it.
+    @ViewBuilder private var workspaceList: some View {
+        HStack(spacing: 12) {
+            newButton(.shell, "New shell")
+            newButton(.agent, "Oh My Pi")
+        }
+        if running.isEmpty {
+            Text("Workspaces stay open on this host when you disconnect.")
+                .font(.subheadline).foregroundStyle(Color.muted).lineSpacing(3).padding(.vertical, 4)
+        } else {
+            ForEach(running) { row($0, live: true) }
+        }
+        if !ended.isEmpty {
+            Text("Unavailable").font(.subheadline.bold()).foregroundStyle(Color.muted).padding(.top, 6)
+            ForEach(ended) { row($0, live: false) }
+        }
+    }
+
+    private var tmuxSetup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Set up tmux", systemImage: "terminal").font(.headline)
+            Text("Persistent shells need tmux. You can still use SSH and Screen Sharing.")
+                .font(.subheadline).foregroundStyle(Color.muted)
+            Button("View setup", action: { showSetup = true }).font(.subheadline.bold())
+            if status?.canOpenDesktop == true && status?.hasOMP == true {
+                Button("Start Oh My Pi in Tern on Mac") { nativeAgent = true; newKind = .agent }
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+            .orbitPanel(23)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -43,31 +74,9 @@ struct SSHWorkspacesView: View {
                             }
                         }.frame(minHeight: 38)
                         if status?.hasTmux == true {
-                            HStack(spacing: 12) {
-                                newButton(.shell, "New shell")
-                                newButton(.agent, "Oh My Pi")
-                            }
-                            if running.isEmpty {
-                                Text("Workspaces stay open on this host when you disconnect.")
-                                    .font(.subheadline).foregroundStyle(Color.muted).lineSpacing(3).padding(.vertical, 4)
-                            } else {
-                                ForEach(running) { row($0, live: true) }
-                            }
-                            if !ended.isEmpty {
-                                Text("Unavailable").font(.subheadline.bold()).foregroundStyle(Color.muted).padding(.top, 6)
-                                ForEach(ended) { row($0, live: false) }
-                            }
+                            workspaceList
                         } else if status != nil {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Label("Set up tmux", systemImage: "terminal").font(.headline)
-                                Text("Persistent shells need tmux. You can still use SSH and Screen Sharing.")
-                                    .font(.subheadline).foregroundStyle(Color.muted)
-                                Button("View setup", action: { showSetup = true }).font(.subheadline.bold())
-                                if status?.canOpenDesktop == true && status?.hasOMP == true {
-                                    Button("Start Oh My Pi in Tern on Mac") { nativeAgent = true; newKind = .agent }
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
-                                .orbitPanel(23)
+                            tmuxSetup
                         } else if board.busy != nil {
                             Text("Checking the host…").foregroundStyle(Color.muted)
                         } else {
