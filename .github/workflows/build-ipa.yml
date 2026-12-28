@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The code compiles without the iOS 27 SDK, so macos-26 covers a shortage of xcode-27 runners.
-        runner: [macos-26, xcode-27]
+        # Arm runners are short on capacity, so the Intel image is built as well.
+        runner: [macos-26-intel, macos-26]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -47,8 +47,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The code compiles without the iOS 27 SDK, so macos-26 covers a shortage of xcode-27 runners.
-        runner: [macos-26, xcode-27]
+        # Arm runners are short on capacity, so the Intel image is built as well.
+        runner: [macos-26-intel, macos-26]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
