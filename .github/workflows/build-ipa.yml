@@ -1,0 +1,65 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [claude/build-ipa]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 Tools/setup.py
+      - name: Unit tests and launch screenshot in the simulator
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          print(next(d["udid"] for g, ds in json.load(sys.stdin)["devices"].items() if "iOS" in g for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          status=0
+          xcodebuild -project Orbit.xcodeproj -scheme Orbit \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd \
+            -parallel-testing-enabled NO -only-testing:OrbitTests test | tail -n 150 || status=$?
+          xcrun simctl install "$UDID" dd/Build/Products/Debug-iphonesimulator/Orbit.app
+          xcrun simctl launch "$UDID" app.orbit.macremote
+          sleep 15
+          xcrun simctl io "$UDID" screenshot launch.png
+          xcrun simctl spawn "$UDID" launchctl list | grep app.orbit.macremote
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-screenshot
+          path: launch.png
+
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 Tools/setup.py
+      - name: Build unsigned archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Orbit.xcodeproj -scheme Orbit -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/Orbit.xcarchive" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO | tail -n 150
+      - name: Package IPAs
+        run: |
+          mkdir -p out Payload
+          cp -R "$RUNNER_TEMP/Orbit.xcarchive/Products/Applications/Orbit.app" Payload/
+          zip -qry out/Orbit-full-unsigned.ipa Payload
+          # A free Apple ID cannot share the widget's Keychain group after re-signing.
+          rm -rf Payload/Orbit.app/PlugIns Payload/Orbit.app/Watch
+          zip -qry out/Orbit-iphone-unsigned.ipa Payload
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: out
