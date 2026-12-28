@@ -9,7 +9,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        # The code compiles without the iOS 27 SDK, so macos-26 covers a shortage of xcode-27 runners.
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -35,11 +40,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: launch-screenshot
+          name: launch-screenshot-${{ matrix.runner }}
           path: launch.png
 
   ipa:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        # The code compiles without the iOS 27 SDK, so macos-26 covers a shortage of xcode-27 runners.
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -61,5 +71,5 @@ jobs:
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
-          name: ipa
+          name: ipa-${{ matrix.runner }}
           path: out
